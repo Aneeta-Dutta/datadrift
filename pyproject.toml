@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "datadrift"
+version = "0.2.0"
+description = "Catch silent data changes before they break things: profile CSVs, save baselines, detect drift."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+dependencies = [
+    "pandas>=1.5",
+    "jinja2>=3.0",
+    "tomli>=2.0; python_version < '3.11'",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0"]
+
+[project.scripts]
+datadrift = "datadrift.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"datadrift.reports" = ["templates/*.jinja"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

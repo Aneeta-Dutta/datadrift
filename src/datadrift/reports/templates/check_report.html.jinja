@@ -1,0 +1,16 @@
+{% extends "_base.html.jinja" %}
+{% from "_findings.html.jinja" import findings_table, profile_table %}
+{% block title %}datadrift check — {{ report.source.path }}{% endblock %}
+{% block content %}
+<h1>Drift report: <code>{{ report.source.path }}</code></h1>
+<p class="meta">Compared against baseline <code>{{ report.baseline_path }}</code>
+   (created {{ report.baseline_created_at }})</p>
+<div class="banner {{ report.overall_status.value }}">
+  Status: {{ report.overall_status.value | upper }}
+  ({{ summary.warning }} warnings, {{ summary.critical }} critical)
+</div>
+<h2>Drift findings</h2>
+{{ findings_table(report.findings) }}
+<h2>Current column profile</h2>
+{{ profile_table(report.current_profile) }}
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "_base.html.jinja" %}
+{% from "_findings.html.jinja" import findings_table, profile_table %}
+{% block title %}datadrift scan — {{ report.source.path }}{% endblock %}
+{% block content %}
+<h1>Scan report: <code>{{ report.source.path }}</code></h1>
+<div class="banner {{ report.overall_status.value }}">
+  Status: {{ report.overall_status.value | upper }}
+  ({{ report.profile.row_count }} rows, {{ report.profile.columns | length }} columns,
+   {{ summary.warning }} warnings, {{ summary.critical }} critical)
+</div>
+<h2>Findings</h2>
+{{ findings_table(report.findings) }}
+<h2>Column profile</h2>
+{{ profile_table(report.profile) }}
+{% endblock %}

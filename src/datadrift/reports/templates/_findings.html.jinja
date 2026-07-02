@@ -1,0 +1,48 @@
+{% macro findings_table(findings) %}
+{% if findings %}
+<table>
+  <thead><tr><th>Severity</th><th>Check</th><th>Column</th><th>Message</th></tr></thead>
+  <tbody>
+  {% for f in findings %}
+    <tr>
+      <td><span class="sev {{ f.severity.value }}">{{ f.severity.value }}</span></td>
+      <td><code>{{ f.check }}</code></td>
+      <td>{{ f.column if f.column else "—" }}</td>
+      <td>{{ f.message }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>No findings — everything looks clean.</p>
+{% endif %}
+{% endmacro %}
+
+{% macro profile_table(profile) %}
+<table>
+  <thead>
+    <tr><th>#</th><th>Column</th><th>Type</th><th>Nulls</th><th>Distinct</th>
+        <th>Min</th><th>Median</th><th>Max</th><th>IQR fences</th><th>Outliers</th></tr>
+  </thead>
+  <tbody>
+  {% for col in profile.columns %}
+    <tr>
+      <td>{{ loop.index0 }}</td>
+      <td>{{ col.name }}</td>
+      <td><code>{{ col.logical_type.value }}</code></td>
+      <td>{{ col.null_count }} ({{ "%.1f" | format(col.null_rate * 100) }}%)</td>
+      <td>{{ col.distinct_count }}</td>
+      {% if col.is_numeric and col.median is not none %}
+      <td>{{ "%.4g" | format(col.min) }}</td>
+      <td>{{ "%.4g" | format(col.median) }}</td>
+      <td>{{ "%.4g" | format(col.max) }}</td>
+      <td>[{{ "%.4g" | format(col.lower_fence) }}, {{ "%.4g" | format(col.upper_fence) }}]</td>
+      <td>{{ col.outlier_count }} ({{ "%.1f" | format(col.outlier_rate * 100) }}%)</td>
+      {% else %}
+      <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td>
+      {% endif %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endmacro %}
