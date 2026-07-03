@@ -74,3 +74,23 @@ def test_sqlite_missing_file_raises(tmp_path):
     from datadrift.loader import SQLiteDataSource
     with pytest.raises(DataDriftError, match="not found"):
         SQLiteDataSource(str(tmp_path / "nope.db"), "orders").load()
+
+
+def test_header_analysis_reports_duplicates_and_blanks(tmp_path):
+    path = tmp_path / "h.csv"
+    path.write_text("a,a,,b\n1,2,3,4\n")
+    source = CSVDataSource(str(path))
+    source.load()
+    meta = source.describe()
+    assert meta["duplicate_headers"] == {"a": 2}
+    assert meta["unnamed_header_positions"] == [2]
+
+
+def test_header_analysis_clean_on_dotted_names(tmp_path):
+    path = tmp_path / "h.csv"
+    path.write_text("v1.2,v1.3\n1,2\n")
+    source = CSVDataSource(str(path))
+    source.load()
+    meta = source.describe()
+    assert "duplicate_headers" not in meta
+    assert "unnamed_header_positions" not in meta

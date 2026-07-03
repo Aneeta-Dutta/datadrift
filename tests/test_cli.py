@@ -160,3 +160,23 @@ def test_missing_config_file_is_operational_error(baseline_csv, paths, capsys):
                  "--output-dir", paths["out"]])
     assert code == 3
     assert "not found" in capsys.readouterr().err
+
+
+def test_bad_config_value_exits_3_not_1(baseline_csv, paths, tmp_path, capsys):
+    config = tmp_path / "datadrift.toml"
+    config.write_text('[thresholds]\nnull_warn = true\n')
+    code = main(["scan", str(baseline_csv), "--config", str(config),
+                 "--output-dir", paths["out"]])
+    assert code == 3
+    assert "must be a number" in capsys.readouterr().err
+
+
+def test_scan_flags_duplicate_and_blank_headers(tmp_path, paths):
+    path = tmp_path / "h.csv"
+    path.write_text("a,a,,b\n1,2,3,4\n5,6,7,8\n")
+    code = main(["scan", str(path), "--output-dir", paths["out"],
+                 "--fail-on", "warning"])
+    assert code == 1
+    payload = json.loads((tmp_path / "report" / "report.json").read_text())
+    checks = sorted(f["check"] for f in payload["findings"])
+    assert checks == ["schema.duplicate_column_name", "schema.unnamed_column"]

@@ -63,7 +63,7 @@ def load_baseline(path: str) -> tuple:
     try:
         payload = json.loads(baseline_path.read_text())
         profile = Profile.from_dict(payload["profile"], payload.get("source", {}))
-    except (json.JSONDecodeError, KeyError, ValueError) as exc:
+    except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
         raise BaselineNotFoundError(f"Baseline at {baseline_path} is unreadable: {exc}")
     return profile, payload.get("created_at", "")
 

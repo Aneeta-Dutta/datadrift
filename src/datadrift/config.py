@@ -66,6 +66,12 @@ def load_config(path: str | None = None) -> Config:
                 f"Unknown threshold '{key}' in {config_path}; "
                 f"valid keys: {sorted(_THRESHOLD_FIELDS)}"
             )
+        # bool is an int subclass: `null_warn = true` would silently become
+        # 1.0 and disable the check.
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise DataDriftError(
+                f"Threshold '{key}' in {config_path} must be a number, got {value!r}."
+            )
         setattr(cfg.thresholds, key, float(value))
     ignore = data.get("ignore_columns", [])
     if not isinstance(ignore, list):

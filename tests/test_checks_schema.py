@@ -16,16 +16,38 @@ def test_clean_schema_no_findings(baseline_profile):
 
 
 def test_unnamed_column_flagged():
-    prof = _prof(make_column(name="Unnamed: 1"))
+    prof = make_profile(
+        [make_column(name="Unnamed: 1")],
+        source={"type": "csv", "path": "x.csv", "unnamed_header_positions": [1]},
+    )
     findings = check_schema(prof, CFG)
     assert [f.check for f in findings] == ["schema.unnamed_column"]
 
 
 def test_duplicate_header_flagged():
-    # pandas renames a repeated header "a" to "a.1"
-    prof = _prof(make_column(name="a"), make_column(name="a.1"))
+    prof = make_profile(
+        [make_column(name="a"), make_column(name="a.1")],
+        source={"type": "csv", "path": "x.csv", "duplicate_headers": {"a": 2}},
+    )
     findings = check_schema(prof, CFG)
     assert [f.check for f in findings] == ["schema.duplicate_column_name"]
+    assert findings[0].details == {"count": 2}
+
+
+def test_dotted_column_names_not_false_flagged():
+    # Genuine columns "v1.2"/"v1.3" must not be guessed to be duplicates.
+    prof = _prof(make_column(name="v1.2"), make_column(name="v1.3"))
+    assert check_schema(prof, CFG) == []
+
+
+def test_all_null_column_does_not_report_type_change():
+    import pandas as pd
+    from datadrift.profiler import profile
+    meta = {"type": "csv", "path": "t.csv"}
+    base = profile(pd.DataFrame({"a": [1, 2, 3]}), meta)
+    cur = profile(pd.DataFrame({"a": [None, None, None]}), meta)
+    checks = [f.check for f in check_schema_drift(base, cur, CFG)]
+    assert "schema_drift.type_changed" not in checks
 
 
 def test_column_removed_is_critical():

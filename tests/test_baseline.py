@@ -82,3 +82,10 @@ def test_overwrite_archives_old_baseline(baseline_profile, tmp_path):
     # Archived files are intact, loadable baselines.
     archived, created_at = load_baseline(str(history[0]))
     assert archived.row_count == baseline_profile.row_count
+
+
+def test_load_non_object_baseline_raises(tmp_path):
+    path = tmp_path / "bad.json"
+    path.write_text("[1, 2, 3]")
+    with pytest.raises(BaselineNotFoundError):
+        load_baseline(str(path))

@@ -3,37 +3,39 @@ from __future__ import annotations
 from typing import List
 
 from ..config import Thresholds
-from ..models import Finding, Profile, Severity
+from ..models import ColumnProfile, Finding, Profile, Severity
+
+
+def _all_null(profile: Profile, col: ColumnProfile) -> bool:
+    return profile.row_count == 0 or col.null_count >= profile.row_count
 
 
 def check_schema(profile: Profile, cfg: Thresholds) -> List[Finding]:
-    """Standalone schema sanity checks (no baseline needed)."""
+    """Standalone schema sanity checks (no baseline needed).
+
+    Duplicate/empty header names are reported by the loader from the raw
+    header row (see CSVDataSource) — guessing them back from pandas' mangled
+    names ("a.1") would false-positive on genuine dotted column names.
+    Sources that cannot have these problems (SQLite) simply omit the keys.
+    """
     findings = []
-    seen = {}
-    for i, col in enumerate(profile.columns):
-        base_name = col.name
-        # pandas renames duplicate headers to name.1, name.2, ...
-        if "." in base_name and base_name.rsplit(".", 1)[-1].isdigit():
-            base_name = base_name.rsplit(".", 1)[0]
-        seen.setdefault(base_name, []).append(i)
-    for name, positions in seen.items():
-        if len(positions) > 1:
-            findings.append(Finding(
-                check="schema.duplicate_column_name",
-                severity=Severity.WARNING,
-                column=name,
-                message=f"Column name '{name}' appears {len(positions)} times.",
-                details={"positions": positions},
-            ))
-    for col in profile.columns:
-        if col.name.startswith("Unnamed:"):
-            findings.append(Finding(
-                check="schema.unnamed_column",
-                severity=Severity.WARNING,
-                column=col.name,
-                message=f"Column '{col.name}' has no header name.",
-                details={},
-            ))
+    duplicates = profile.source.get("duplicate_headers") or {}
+    for name in sorted(duplicates):
+        findings.append(Finding(
+            check="schema.duplicate_column_name",
+            severity=Severity.WARNING,
+            column=name,
+            message=f"Column name '{name}' appears {duplicates[name]} times in the header.",
+            details={"count": duplicates[name]},
+        ))
+    for position in profile.source.get("unnamed_header_positions") or []:
+        findings.append(Finding(
+            check="schema.unnamed_column",
+            severity=Severity.WARNING,
+            column=None,
+            message=f"Header position {position} has no column name.",
+            details={"position": position},
+        ))
     return findings
 
 
@@ -41,6 +43,8 @@ def check_schema_drift(baseline: Profile, current: Profile, cfg: Thresholds) -> 
     findings = []
     base_names = [c.name for c in baseline.columns]
     cur_names = [c.name for c in current.columns]
+    base_pos = {name: i for i, name in enumerate(base_names)}
+    cur_pos = {name: i for i, name in enumerate(cur_names)}
     base_set, cur_set = set(base_names), set(cur_names)
 
     for name in base_names:
@@ -50,7 +54,7 @@ def check_schema_drift(baseline: Profile, current: Profile, cfg: Thresholds) -> 
                 severity=Severity.CRITICAL,
                 column=name,
                 message=f"Column '{name}' present in baseline but missing in current file.",
-                details={"baseline_position": base_names.index(name)},
+                details={"baseline_position": base_pos[name]},
             ))
     for name in cur_names:
         if name not in base_set:
@@ -59,7 +63,7 @@ def check_schema_drift(baseline: Profile, current: Profile, cfg: Thresholds) -> 
                 severity=Severity.WARNING,
                 column=name,
                 message=f"Column '{name}' present in current file but not in baseline.",
-                details={"current_position": cur_names.index(name)},
+                details={"current_position": cur_pos[name]},
             ))
 
     common = [n for n in base_names if n in cur_set]
@@ -80,6 +84,11 @@ def check_schema_drift(baseline: Profile, current: Profile, cfg: Thresholds) -> 
     for name in common:
         base_col = baseline.column(name)
         cur_col = current.column(name)
+        # A column with no values has no observable type: comparing it would
+        # turn "column arrived empty" (already reported as null_rate_drift)
+        # into a spurious critical type change.
+        if _all_null(baseline, base_col) or _all_null(current, cur_col):
+            continue
         if (base_col.date_format and cur_col.date_format
                 and base_col.date_format != cur_col.date_format):
             findings.append(Finding(

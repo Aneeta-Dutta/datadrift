@@ -56,3 +56,13 @@ def test_outlier_drift_skips_type_changed_columns():
     base = make_profile([make_column(name="x", logical_type=LogicalType.STRING)])
     cur = make_profile([_numeric_col(0.5)])
     assert check_outlier_drift(base, cur, CFG) == []
+
+
+def test_drift_with_missing_fences_does_not_crash():
+    # Older or hand-edited baselines can carry outlier_rate without fences.
+    base = make_profile([make_column(name="x", logical_type=LogicalType.FLOAT,
+                                     outlier_rate=0.0, outlier_count=0)])
+    cur = make_profile([_numeric_col(0.10)])
+    findings = check_outlier_drift(base, cur, CFG)
+    assert len(findings) == 1
+    assert "[n/a]" in findings[0].message

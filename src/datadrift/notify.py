@@ -20,7 +20,10 @@ def notify_webhook(url: str, report: DriftReport, timeout: float = 10.0) -> bool
         f"({counts['critical']} critical, {counts['warning']} warning)"
     ]
     for f in sorted(report.findings, key=lambda f: -f.severity.rank)[:10]:
-        lines.append(f"• [{f.severity.value.upper()}] {f.message}")
+        # Collapse whitespace: column names from a quoted CSV header can
+        # contain newlines that would forge fake finding bullets.
+        message = " ".join(f.message.split())
+        lines.append(f"• [{f.severity.value.upper()}] {message}")
     payload = {
         "text": "\n".join(lines),
         "overall_status": report.overall_status.value,

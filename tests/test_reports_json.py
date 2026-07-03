@@ -38,3 +38,14 @@ def test_drift_report_json_shape(baseline_profile, drifted_profile):
     finding = payload["findings"][0]
     assert set(finding) == {"check", "severity", "column", "message", "details"}
     assert "current_profile" in payload
+
+
+def test_inf_values_produce_valid_strict_json():
+    import pandas as pd
+    from datadrift.profiler import profile as profile_df
+    prof = profile_df(pd.DataFrame({"x": [1.0, 2.0, float("inf")]}),
+                      {"type": "csv", "path": "inf.csv"})
+    report = ScanReport(source=prof.source, profile=prof, findings=[])
+    text = to_json(report)
+    assert "Infinity" not in text and "NaN" not in text
+    json.loads(text)  # strict-parseable

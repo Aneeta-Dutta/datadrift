@@ -52,9 +52,9 @@ def make_column(name="col", logical_type=LogicalType.FLOAT, null_rate=0.0,
     return col
 
 
-def make_profile(columns, row_count=100, duplicate_row_count=0) -> Profile:
+def make_profile(columns, row_count=100, duplicate_row_count=0, source=None) -> Profile:
     return Profile(
-        source={"type": "csv", "path": "synthetic.csv"},
+        source=source or {"type": "csv", "path": "synthetic.csv"},
         row_count=row_count,
         duplicate_row_count=duplicate_row_count,
         duplicate_rate=duplicate_row_count / row_count if row_count else 0.0,

@@ -48,3 +48,17 @@ def test_invalid_toml_rejected(tmp_path):
     path.write_text('not [valid toml')
     with pytest.raises(DataDriftError, match="Invalid TOML"):
         load_config(str(path))
+
+
+def test_boolean_threshold_rejected(tmp_path):
+    path = tmp_path / "datadrift.toml"
+    path.write_text('[thresholds]\nnull_warn = true\n')
+    with pytest.raises(DataDriftError, match="must be a number"):
+        load_config(str(path))
+
+
+def test_string_threshold_rejected(tmp_path):
+    path = tmp_path / "datadrift.toml"
+    path.write_text('[thresholds]\nnull_warn = "high"\n')
+    with pytest.raises(DataDriftError, match="must be a number"):
+        load_config(str(path))

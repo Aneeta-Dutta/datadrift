@@ -18,6 +18,8 @@
 {% endif %}
 {% endmacro %}
 
+{% macro num(value) %}{% if value is none %}—{% else %}{{ "%.4g" | format(value) }}{% endif %}{% endmacro %}
+
 {% macro profile_table(profile) %}
 <table>
   <thead>
@@ -32,12 +34,20 @@
       <td><code>{{ col.logical_type.value }}</code></td>
       <td>{{ col.null_count }} ({{ "%.1f" | format(col.null_rate * 100) }}%)</td>
       <td>{{ col.distinct_count }}</td>
-      {% if col.is_numeric and col.median is not none %}
-      <td>{{ "%.4g" | format(col.min) }}</td>
-      <td>{{ "%.4g" | format(col.median) }}</td>
-      <td>{{ "%.4g" | format(col.max) }}</td>
-      <td>[{{ "%.4g" | format(col.lower_fence) }}, {{ "%.4g" | format(col.upper_fence) }}]</td>
+      {% if col.is_numeric %}
+      <td>{{ num(col.min) }}</td>
+      <td>{{ num(col.median) }}</td>
+      <td>{{ num(col.max) }}</td>
+      {% if col.lower_fence is not none and col.upper_fence is not none %}
+      <td>[{{ num(col.lower_fence) }}, {{ num(col.upper_fence) }}]</td>
+      {% else %}
+      <td>—</td>
+      {% endif %}
+      {% if col.outlier_count is not none %}
       <td>{{ col.outlier_count }} ({{ "%.1f" | format(col.outlier_rate * 100) }}%)</td>
+      {% else %}
+      <td>—</td>
+      {% endif %}
       {% else %}
       <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td>
       {% endif %}

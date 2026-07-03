@@ -1,0 +1,46 @@
+{
+  "datadrift_version": "0.2.0",
+  "checked_at": "2026-07-03T09:43:28+00:00",
+  "source": {
+    "type": "csv",
+    "path": "inf.csv"
+  },
+  "overall_status": "ok",
+  "summary": {
+    "ok": 0,
+    "warning": 0,
+    "critical": 0
+  },
+  "findings": [],
+  "profile": {
+    "row_count": 3,
+    "duplicate_row_count": 0,
+    "duplicate_rate": 0.0,
+    "schema": [
+      {
+        "position": 0,
+        "name": "x",
+        "logical_type": "integer"
+      }
+    ],
+    "columns": {
+      "x": {
+        "logical_type": "integer",
+        "null_count": 0,
+        "null_rate": 0.0,
+        "distinct_count": 3,
+        "min": 1.0,
+        "max": null,
+        "mean": null,
+        "median": 2.0,
+        "q1": 1.5,
+        "q3": null,
+        "iqr": null,
+        "lower_fence": null,
+        "upper_fence": null,
+        "outlier_count": 0,
+        "outlier_rate": 0.0
+      }
+    }
+  }
+}

@@ -114,10 +114,13 @@ class Profile:
         ]
 
     def column(self, name: str) -> Optional[ColumnProfile]:
-        for c in self.columns:
-            if c.name == name:
-                return c
-        return None
+        # Cached lookup: every drift check calls this per column, which
+        # would otherwise make comparisons O(columns²) on wide files.
+        index = self.__dict__.get("_column_index")
+        if index is None or len(index) != len(self.columns):
+            index = {c.name: c for c in self.columns}
+            self.__dict__["_column_index"] = index
+        return index.get(name)
 
     def to_dict(self) -> Dict[str, Any]:
         return {

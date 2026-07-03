@@ -128,7 +128,10 @@ def _print_summary(findings: List[Finding], header: str) -> None:
         return
     for f in sorted(findings, key=lambda f: -f.severity.rank):
         col = f" [{f.column}]" if f.column else ""
-        print(f"  {f.severity.value.upper():8s} {f.check}{col}: {f.message}")
+        # Collapse whitespace: column names from a quoted CSV header can
+        # contain newlines that would forge extra summary lines.
+        message = " ".join(f.message.split())
+        print(f"  {f.severity.value.upper():8s} {f.check}{col}: {message}")
 
 
 def cmd_scan(args: argparse.Namespace) -> int:
@@ -187,6 +190,11 @@ def main(argv: Optional[List[str]] = None) -> int:
         return handlers[args.command](args)
     except DataDriftError as exc:
         print(f"error: {exc}", file=sys.stderr)
+        return EXIT_ERROR
+    except Exception as exc:
+        # Any crash must exit 3, never Python's default 1 — CI gates read
+        # exit 1 as "warning-level findings" per the documented contract.
+        print(f"error: unexpected {type(exc).__name__}: {exc}", file=sys.stderr)
         return EXIT_ERROR
 
 

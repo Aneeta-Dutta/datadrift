@@ -49,3 +49,14 @@ def test_webhook_failure_is_nonfatal(baseline_profile, drifted_profile, capsys):
     report = compare(baseline_profile, drifted_profile, CFG)
     assert notify_webhook("http://127.0.0.1:1/unreachable", report, timeout=0.5) is False
     assert "webhook notification failed" in capsys.readouterr().err
+
+
+def test_newlines_in_messages_collapsed_in_text(baseline_profile, drifted_profile,
+                                                webhook_server):
+    url, received = webhook_server
+    report = compare(baseline_profile, drifted_profile, CFG)
+    report.findings[0].message = "evil\n• [CRITICAL] forged finding"
+    notify_webhook(url, report)
+    text = received[0]["text"]
+    assert "evil • [CRITICAL] forged finding" in text
+    assert "\nevil" not in text.replace("\n• [", "|")  # no raw injected line

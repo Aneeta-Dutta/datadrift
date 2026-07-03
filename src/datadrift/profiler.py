@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from typing import Any, Dict
+import math
+from typing import Any, Dict, Optional
 
 import pandas as pd
 
@@ -57,15 +58,18 @@ def _profile_column(series: pd.Series, row_count: int,
             lower = q1 - iqr_multiplier * iqr
             upper = q3 + iqr_multiplier * iqr
             outliers = int(((non_null < lower) | (non_null > upper)).sum())
-            col.min = float(non_null.min())
-            col.max = float(non_null.max())
-            col.mean = float(non_null.mean())
-            col.median = float(non_null.median())
-            col.q1 = q1
-            col.q3 = q3
-            col.iqr = iqr
-            col.lower_fence = lower
-            col.upper_fence = upper
+            # Non-finite stats (a column containing inf, or NaN quantiles)
+            # are stored as None: JSON has no representation for them and
+            # NaN comparisons would silently disable drift checks.
+            col.min = _finite(float(non_null.min()))
+            col.max = _finite(float(non_null.max()))
+            col.mean = _finite(float(non_null.mean()))
+            col.median = _finite(float(non_null.median()))
+            col.q1 = _finite(q1)
+            col.q3 = _finite(q3)
+            col.iqr = _finite(iqr)
+            col.lower_fence = _finite(lower)
+            col.upper_fence = _finite(upper)
             col.outlier_count = outliers
             col.outlier_rate = outliers / len(non_null)
         else:
@@ -81,6 +85,10 @@ def _profile_column(series: pd.Series, row_count: int,
                 non_null.astype(str).str.strip().unique().tolist()
             )
     return col
+
+
+def _finite(x: float) -> Optional[float]:
+    return x if math.isfinite(x) else None
 
 
 def _as_numeric(series: pd.Series) -> pd.Series:

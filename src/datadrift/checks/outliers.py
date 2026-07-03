@@ -3,7 +3,15 @@ from __future__ import annotations
 from typing import List
 
 from ..config import Thresholds
-from ..models import Finding, Profile, Severity
+from ..models import ColumnProfile, Finding, Profile, Severity
+
+
+def _fences(col: ColumnProfile) -> str:
+    # Fences can be None on loaded baselines (older versions, hand-edited
+    # JSON, or non-finite stats stored as null) — never assume presence.
+    if col.lower_fence is None or col.upper_fence is None:
+        return "[n/a]"
+    return f"[{col.lower_fence:.4g}, {col.upper_fence:.4g}]"
 
 
 def check_outliers(profile: Profile, cfg: Thresholds) -> List[Finding]:
@@ -18,8 +26,7 @@ def check_outliers(profile: Profile, cfg: Thresholds) -> List[Finding]:
                 column=col.name,
                 message=(
                     f"Column '{col.name}' has {col.outlier_count} outliers "
-                    f"({col.outlier_rate:.1%}) outside IQR fences "
-                    f"[{col.lower_fence:.4g}, {col.upper_fence:.4g}]."
+                    f"({col.outlier_rate:.1%}) outside IQR fences {_fences(col)}."
                 ),
                 details={
                     "outlier_count": col.outlier_count,
@@ -50,8 +57,7 @@ def check_outlier_drift(baseline: Profile, current: Profile, cfg: Thresholds) ->
                     f"Outlier rate of '{cur_col.name}' increased from "
                     f"{base_col.outlier_rate:.1%} to {cur_col.outlier_rate:.1%} "
                     f"(+{delta * 100:.1f} pts); fences moved from "
-                    f"[{base_col.lower_fence:.4g}, {base_col.upper_fence:.4g}] to "
-                    f"[{cur_col.lower_fence:.4g}, {cur_col.upper_fence:.4g}]."
+                    f"{_fences(base_col)} to {_fences(cur_col)}."
                 ),
                 details={
                     "baseline_outlier_rate": base_col.outlier_rate,

@@ -24,6 +24,8 @@ datadrift check: new_orders.csv vs .datadrift/baseline.json
 
 Every run writes `report.json` (for machines) and a self-contained `report.html` (for whoever decides at 9am whether the numbers are trustworthy).
 
+**See it catch a bad delivery first:** [`examples/`](examples/) has a two-file demo with the expected output — `cd examples && ./run_demo.sh`.
+
 ## What `check` catches
 
 | Check | Fires when | Severity |

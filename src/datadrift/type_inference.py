@@ -10,6 +10,18 @@ from .models import NUMERIC_TYPES, LogicalType
 # Fraction of non-null values that must parse as datetime to classify as DATE.
 DATE_PARSE_THRESHOLD = 0.95
 
+# Date parsing is by far the most expensive inference step (the flexible
+# parser plus up to 11 format candidates would otherwise re-parse the full
+# column each time). A deterministic, evenly spaced sample decides instead.
+DATE_SAMPLE_SIZE = 1000
+
+
+def _spread_sample(series: pd.Series, n: int = DATE_SAMPLE_SIZE) -> pd.Series:
+    if len(series) <= n:
+        return series
+    step = len(series) // n
+    return series.iloc[::step]
+
 _BOOL_TOKENS = {"true", "false", "t", "f", "yes", "no", "y", "n", "0", "1"}
 _STRICT_BOOL_TOKENS = {"true", "false", "t", "f", "yes", "no"}
 
@@ -45,9 +57,10 @@ def infer_column_type(series: pd.Series) -> LogicalType:
     if numeric.notna().all():
         return LogicalType.INTEGER if _all_integral(numeric) else LogicalType.FLOAT
 
+    sample = _spread_sample(as_str)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        parsed = pd.to_datetime(as_str, errors="coerce")
+        parsed = pd.to_datetime(sample, errors="coerce")
     if parsed.notna().mean() >= DATE_PARSE_THRESHOLD:
         return LogicalType.DATE
 
@@ -94,7 +107,7 @@ def detect_date_format(series: pd.Series) -> "str | None":
     if non_null.empty or ptypes.is_datetime64_any_dtype(series) \
             or ptypes.is_numeric_dtype(series) or ptypes.is_bool_dtype(series):
         return None
-    as_str = non_null.astype(str).str.strip()
+    as_str = _spread_sample(non_null.astype(str).str.strip())
     for fmt in DATE_FORMAT_CANDIDATES:
         parsed = pd.to_datetime(as_str, format=fmt, errors="coerce")
         if parsed.notna().mean() >= DATE_PARSE_THRESHOLD:
